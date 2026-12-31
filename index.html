@@ -1,1 +1,226 @@
-<!DOCTYPE html> </html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101426">
+<title>CardVault</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101426;color:#fff;font-family:Arial,sans-serif}
+main{max-width:700px;margin:auto;padding:20px 16px 80px}
+.panel{background:#1a2035;border:1px solid #303a55;border-radius:17px;padding:17px;margin:15px 0}
+.muted{color:#a5aec7;font-size:13px}
+button{background:#29344e;color:white;border:0;border-radius:11px;padding:12px;font-weight:bold;cursor:pointer}
+.primary{background:#9575ff;width:100%;margin-top:12px}
+input,select{width:100%;padding:12px;border-radius:10px;background:#10172a;color:white;border:1px solid #39445f;margin:7px 0 12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:flex;gap:10px}
+.tabs button{flex:1}
+.active{background:#9575ff}
+.big{font-size:30px;font-weight:bold}
+.card{background:#11182a;border:1px solid #303a55;border-radius:12px;padding:12px;margin:9px 0;display:flex;justify-content:space-between;gap:10px}
+img{max-width:100%;max-height:230px;border-radius:12px}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;align-items:center;gap:12px">
+<div style="font-size:30px">✦</div>
+<div><h2 style="margin:0">CardVault</h2>
+<div class="muted">Your cards. Their value.</div></div>
+</header>
+
+<section class="panel">
+<div class="muted">MY COLLECTION VALUE</div>
+<div class="row">
+<div class="big" id="total">$0.00</div>
+<div style="text-align:right">
+<b id="count">0</b>
+<div class="muted">Cards saved</div>
+</div>
+</div>
+</section>
+
+<h2>Find a card</h2>
+<div class="tabs">
+<button id="pok" class="active" onclick="setType('pokemon')">⚡ Pokémon</button>
+<button id="sport" onclick="setType('sports')">🏀 Sports</button>
+</div>
+
+<section class="panel">
+<label class="muted">Card name or player</label>
+<input id="query" placeholder="Charizard, LeBron James...">
+
+<div class="row">
+<div>
+<label class="muted">Condition</label>
+<select id="condition">
+<option>Near Mint</option>
+<option>Mint</option>
+<option>Excellent</option>
+<option>Good</option>
+<option>Played</option>
+</select>
+</div>
+<div>
+<label class="muted">Grade</label>
+<select id="grade">
+<option>Ungraded</option>
+<option>PSA 10</option>
+<option>PSA 9</option>
+<option>PSA 8</option>
+<option>PSA 7</option>
+</select>
+</div>
+</div>
+
+<button class="primary" onclick="searchCard()">Search Card Prices ↗</button>
+<p class="muted">Search external marketplaces for actual listings and sold prices.</p>
+</section>
+
+<section class="panel">
+<h3>📸 Card Scanner</h3>
+<p class="muted">Upload a card picture to preview it.</p>
+<input type="file" accept="image/*" onchange="preview(event)">
+<img id="preview" style="display:none">
+<p class="muted">Automatic card recognition is not connected yet.</p>
+</section>
+
+<section class="panel">
+<h3>Add to My Collection</h3>
+<label class="muted">Card name</label>
+<input id="cardName" placeholder="Enter card name">
+
+<div class="row">
+<div>
+<label class="muted">Category</label>
+<select id="category">
+<option>Pokémon</option>
+<option>Sports</option>
+</select>
+</div>
+<div>
+<label class="muted">Estimated value ($)</label>
+<input id="price" type="number" min="0" step=".01" placeholder="0.00">
+</div>
+</div>
+
+<button class="primary" onclick="addCard()">＋ Save Card</button>
+</section>
+
+<section class="panel">
+<h3>My Collection</h3>
+<div id="collection" class="muted">No cards saved yet.</div>
+</section>
+
+<section class="panel">
+<h3>CardVault</h3>
+<p class="muted">Pokémon and sports card collection manager.</p>
+<p class="muted">Your collection is saved in this browser. Export a backup before clearing browser data.</p>
+<button onclick="exportCards()">Export Collection Backup</button>
+</section>
+</main>
+
+<script>
+let type="pokemon";
+let cards=JSON.parse(localStorage.getItem("cards")||"[]");
+
+function setType(t){
+type=t;
+document.getElementById("pok").classList.toggle("active",t==="pokemon");
+document.getElementById("sport").classList.toggle("active",t==="sports");
+document.getElementById("query").placeholder=
+t==="pokemon"?"Charizard, Pikachu...":"LeBron James, Messi...";
+}
+
+function searchCard(){
+let name=document.getElementById("query").value.trim();
+if(!name){alert("Enter a card name first.");return;}
+let grade=document.getElementById("grade").value;
+let condition=document.getElementById("condition").value;
+let term=name+" trading card "+(grade==="Ungraded"?condition:grade);
+
+window.open("https://www.ebay.com/sch/i.html?_nkw="+encodeURIComponent(term)+"&LH_Sold=1&LH_Complete=1","_blank");
+
+if(type==="pokemon"){
+window.open("https://www.tcgplayer.com/search/pokemon/product?productLineName=pokemon&q="+encodeURIComponent(name),"_blank");
+}
+}
+
+function preview(e){
+let file=e.target.files[0];
+if(!file)return;
+let image=document.getElementById("preview");
+image.src=URL.createObjectURL(file);
+image.style.display="block";
+}
+
+function addCard(){
+let name=document.getElementById("cardName").value.trim();
+let price=Number(document.getElementById("price").value);
+let category=document.getElementById("category").value;
+
+if(!name||!Number.isFinite(price)||price<0){
+alert("Enter a card name and valid value.");
+return;
+}
+
+cards.push({name,price,category});
+localStorage.setItem("cards",JSON.stringify(cards));
+
+document.getElementById("cardName").value="";
+document.getElementById("price").value="";
+render();
+}
+
+function removeCard(i){
+cards.splice(i,1);
+localStorage.setItem("cards",JSON.stringify(cards));
+render();
+}
+
+function render(){
+let total=cards.reduce((sum,c)=>sum+c.price,0);
+document.getElementById("total").textContent=
+total.toLocaleString("en-US",{style:"currency",currency:"USD"});
+document.getElementById("count").textContent=cards.length;
+
+let list=document.getElementById("collection");
+
+if(!cards.length){
+list.textContent="No cards saved yet.";
+return;
+}
+
+list.innerHTML=cards.map((c,i)=>`
+<div class="card">
+<div><b>${escapeHTML(c.name)}</b>
+<div class="muted">${escapeHTML(c.category)}</div></div>
+<div style="text-align:right">
+<b>${c.price.toLocaleString("en-US",{style:"currency",currency:"USD"})}</b>
+<br><button onclick="removeCard(${i})">Remove</button>
+</div>
+</div>`).join("");
+}
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function exportCards(){
+let file=new Blob([JSON.stringify(cards,null,2)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(file);
+a.download="cardvault-collection.json";
+a.click();
+}
+
+render();
+</script>
+</body>
+</html>
